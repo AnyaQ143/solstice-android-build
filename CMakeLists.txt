@@ -9,11 +9,28 @@ add_library(solstice SHARED
     imgui/imgui_widgets.cpp
     imgui/imgui_tables.cpp
     imgui/backends/imgui_impl_opengl3.cpp
+    src/Features/GUI/ModernDropdown.cpp
+    src/Features/Modules/Module.cpp
+    src/Features/Modules/ModuleManager.cpp
+    src/Features/Modules/Setting.cpp
+    src/Features/Modules/Visual/ClickGui.cpp
+    src/Features/Modules/Visual/Arraylist.cpp
+    src/Features/Modules/Visual/Interface.cpp
+    src/Features/FeatureManager.cpp
+    src/Utils/FontHelper.cpp
+    src/Utils/Keyboard.cpp
+    src/Utils/StringUtils.cpp
+    src/Utils/MiscUtils/ImRenderUtils.cpp
+    src/Utils/MiscUtils/ColorUtils.cpp
+    src/Utils/MiscUtils/MathUtils.cpp
 )
 
 target_include_directories(solstice PRIVATE
-    imgui
-    imgui/backends
+    ${CMAKE_SOURCE_DIR}/imgui
+    ${CMAKE_SOURCE_DIR}/imgui/backends
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/include
+    ${CMAKE_SOURCE_DIR}/src/Utils
 )
 
 target_link_libraries(solstice android EGL GLESv3 log)
