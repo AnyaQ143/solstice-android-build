@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include <cstdint>
+#include <cstdio>
 #include <cmath>
 #include <algorithm>
 #include <chrono>
@@ -20,3 +21,12 @@
 #define VK_ESCAPE 0x1B
 #define VK_SHIFT 0x10
 #endif
+
+template<size_t N, typename... Args>
+inline int sprintf_s(char (&buf)[N], const char* fmt, Args... args) {
+    return snprintf(buf, N, fmt, args...);
+}
+template<typename... Args>
+inline int sprintf_s(char* buf, size_t size, const char* fmt, Args... args) {
+    return snprintf(buf, size, fmt, args...);
+}

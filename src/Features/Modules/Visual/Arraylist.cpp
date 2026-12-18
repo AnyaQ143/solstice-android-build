@@ -1,3 +1,4 @@
+#include <Utils/FontHelper.hpp>
 #include <algorithm>
 #include <Utils/MiscUtils/ColorUtils.hpp>
 #include <Utils/MiscUtils/ImRenderUtils.hpp>
@@ -106,7 +107,7 @@ void Arraylist::onRenderEvent(RenderEvent& event)
 
     float fontSize = mFontSize.mValue;
 
-    std::sort(module, [this](const std::shared_ptr<Module>& a, const std::shared_ptr<Module>& b)
+    std::sort(module.begin(), module.end(), [this](const std::shared_ptr<Module>& a, const std::shared_ptr<Module>& b)
     {
         std::string aName = a->getName();
         std::string bName = b->getName();
@@ -335,7 +336,7 @@ void Arraylist::onRenderEvent(RenderEvent& event)
 
         if (!bgsAfter.empty())
         {
-            std::sort(bgsAfter, [](const TempRenderInfo& a, const TempRenderInfo& b)
+            std::sort(bgsAfter.begin(), bgsAfter.end(), [](const TempRenderInfo& a, const TempRenderInfo& b)
             {
                 return a.start.x < b.start.x;
             });
@@ -386,7 +387,7 @@ void Arraylist::onRenderEvent(RenderEvent& event)
         bgi++;
     }
     // Get the background with the lowest starting X
-    std::sort(backgroundRects, [](const TempRenderInfo& a, const TempRenderInfo& b)
+    std::sort(backgroundRects.begin(), backgroundRects.end(), [](const TempRenderInfo& a, const TempRenderInfo& b)
     {
         return a.start.x < b.start.x;
     });

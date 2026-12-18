@@ -267,6 +267,13 @@ struct ImVec2
 #ifdef IM_VEC2_CLASS_EXTRA
     IM_VEC2_CLASS_EXTRA     // Define additional constructors and implicit cast operators in imconfig.h to convert back and forth between your math types and ImVec2.
 #endif
+
+    inline void AddShadowRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, float thickness = 1.0f, ImVec2 offset = ImVec2(0, 0), int flags = 0, float rounding = 0.0f) {
+        AddRectFilled(ImVec2(p_min.x + offset.x, p_min.y + offset.y), ImVec2(p_max.x + offset.x, p_max.y + offset.y), col, rounding);
+    }
+    inline void AddShadowCircle(const ImVec2& center, float radius, ImU32 col, float thickness = 1.0f, ImVec2 offset = ImVec2(0, 0), int flags = 0, float rounding = 0.0f) {
+        AddCircleFilled(ImVec2(center.x + offset.x, center.y + offset.y), radius, col);
+    }
 };
 
 // ImVec4: 4D vector used to store clipping rectangles, colors etc. [Compile-time configurable type]
@@ -278,6 +285,17 @@ struct ImVec4
 #ifdef IM_VEC4_CLASS_EXTRA
     IM_VEC4_CLASS_EXTRA     // Define additional constructors and implicit cast operators in imconfig.h to convert back and forth between your math types and ImVec4.
 #endif
+
+    inline float getWidth() const { return z - x; }
+    inline float getHeight() const { return w - y; }
+    inline ImVec2 getCenter() const { return ImVec2((x + z) * 0.5f, (y + w) * 0.5f); }
+    inline ImVec4 scaleToPoint(const ImVec4& point, float amount) const {
+        float nx = point.x + (x - point.x) * amount;
+        float ny = point.y + (y - point.y) * amount;
+        float nz = point.x + (z - point.x) * amount;
+        float nw = point.y + (w - point.y) * amount;
+        return ImVec4(nx, ny, nz, nw);
+    }
 };
 IM_MSVC_RUNTIME_CHECKS_RESTORE
 
