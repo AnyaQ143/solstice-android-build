@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 project(solstice CXX)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(solstice SHARED
     src/SolsticeJNI.cpp
@@ -24,6 +25,9 @@ add_library(solstice SHARED
     src/Utils/MiscUtils/ColorUtils.cpp
     src/Utils/MiscUtils/MathUtils.cpp
 )
+
+target_compile_definitions(solstice PRIVATE IMGUI_DEFINE_MATH_OPERATORS)
+target_compile_options(solstice PRIVATE -include ${CMAKE_SOURCE_DIR}/src/pch_fix.hpp)
 
 target_include_directories(solstice PRIVATE
     ${CMAKE_SOURCE_DIR}/imgui

@@ -1,3 +1,4 @@
+#include <Utils/MiscUtils/EasingUtil.hpp>
 //
 // Created by Tozic on 7/15/2024.
 //

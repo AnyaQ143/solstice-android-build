@@ -1,3 +1,5 @@
+#include <Utils/MiscUtils/MathUtils.hpp>
+#include <Utils/MiscUtils/EasingUtil.hpp>
 //
 // Created by vastrakai on 6/29/2024.
 //

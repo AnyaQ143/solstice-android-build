@@ -67,7 +67,7 @@ void ImRenderUtils::fillShadowRectangle(ImVec4 pos, const ImColor& color, float 
         return;
 
     ImVec2 offset = ImVec2(0, 0);
-    list->AddShadowRect(ImVec2(pos.x, pos.y), ImVec2(pos.z, pos.w), ImColor(color.Value.x, color.Value.y, color.Value.z, alpha), thickness, offset, flags, radius);
+    list->AddRectFilled(ImVec2(pos.x, pos.y), ImVec2(pos.z, pos.w), ImColor(color.Value.x, color.Value.y, color.Value.z, alpha), radius);
 }
 
 void ImRenderUtils::fillShadowCircle(ImVec2 pos, float radius, const ImColor& color, float alpha, float thickness,
@@ -78,7 +78,7 @@ void ImRenderUtils::fillShadowCircle(ImVec2 pos, float radius, const ImColor& co
 
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     ImVec2 offset = ImVec2(0, 0);
-    list->AddShadowCircle(ImVec2(pos.x, pos.y), radius, ImColor(color.Value.x, color.Value.y, color.Value.z, alpha), thickness, offset, flags, radius);
+    list->AddCircleFilled(ImVec2(pos.x, pos.y), radius, ImColor(color.Value.x, color.Value.y, color.Value.z, alpha));
 }
 
 void ImRenderUtils::drawRoundRect(ImVec4 pos, const ImDrawFlags& flags, float radius, const ImColor& color, float alpha,
