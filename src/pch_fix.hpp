@@ -9,7 +9,9 @@
 #include <functional>
 #include <unordered_map>
 #include <typeinfo>
-#include <imgui.h>
+#ifndef __forceinline
+#define __forceinline inline __attribute__((always_inline))
+#endif
 #ifndef NOW
 #define NOW std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count()
 #endif
