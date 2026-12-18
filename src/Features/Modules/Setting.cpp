@@ -3,6 +3,8 @@
 //
 
 #include "Setting.hpp"
+#include <Utils/StringUtils.hpp>
+#include <algorithm>
 
 bool Setting::parse(const std::string& value)
 {
@@ -39,7 +41,7 @@ bool Setting::parse(const std::string& value)
         for (auto enumValue : enumSetting->mValues)
         {
             enumValue = StringUtils::toLower(enumValue);
-            std::erase_if(enumValue, [](char c) { return !std::isalnum(c); });
+            enumValue.erase(std::remove_if(enumValue.begin(), enumValue.end(), [](char c) { return !std::isalnum(c); }), enumValue.end());
             std::string filteredValue = StringUtils::toLower(value);
             if (enumValue == filteredValue)
             {
