@@ -293,7 +293,7 @@ struct ImVec4
     inline ImVec4 scaleToCenter(float amount) const {
         float cx = (x + z) * 0.5f;
         float cy = (y + w) * 0.5f;
-        return scaleToPoint(ImVec2(cx, cy), amount);
+        return scaleToPoint(ImVec4(cx, cy, cx, cy), amount);
     }
 
 };
