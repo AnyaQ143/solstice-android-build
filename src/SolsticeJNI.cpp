@@ -9,11 +9,14 @@
 #include <Features/Modules/Visual/ClickGui.hpp>
 #include <Features/Modules/Visual/Arraylist.hpp>
 #include <Features/Events/RenderEvent.hpp>
+#include <Features/Events/WindowResizeEvent.hpp>
 #include <Utils/FontHelper.hpp>
+#include <Utils/MiscUtils/MathUtils.hpp>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Solstice", __VA_ARGS__)
 static ImVec2 g_size = {0, 0};
 static bool g_inited = false;
+static bool g_sentResize = false;
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
@@ -31,6 +34,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
     FontHelper::load();
     gFeatureManager = std::make_shared<FeatureManager>();
     gFeatureManager->init();
+    g_sentResize = false;
     g_inited = true;
     LOG("Solstice UI init ok");
 }
@@ -38,20 +42,42 @@ Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Resize(JNIEnv*, jclass, jint w, jint h) {
     g_size = ImVec2((float)w, (float)h);
+    MathUtils::displaySize = glm::vec2((float)w, (float)h);
+    MathUtils::fov = glm::vec2((float)w, (float)h);
     if (g_inited) ImGui::GetIO().DisplaySize = g_size;
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
     if (!g_inited || g_size.x <= 0 || g_size.y <= 0) return;
+
+    glViewport(0, 0, (int)g_size.x, (int)g_size.y);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
     ImGui::GetIO().DisplaySize = g_size;
+    MathUtils::displaySize = glm::vec2(g_size.x, g_size.y);
     ImGui_ImplOpenGL3_NewFrame();
     ImGui::NewFrame();
 
     if (gFeatureManager && gFeatureManager->mModuleManager) {
-        RenderEvent ev;
-        if (auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>()) cg->onRenderEvent(ev);
-        if (auto al = gFeatureManager->mModuleManager->getModule<Arraylist>()) al->onRenderEvent(ev);
+        auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
+        if (cg) {
+            if (!g_sentResize) {
+                g_sentResize = true;
+                WindowResizeEvent wrev;
+                cg->onWindowResizeEvent(wrev);
+            }
+            cg->mEnabled = true;
+            RenderEvent ev;
+            cg->onRenderEvent(ev);
+        }
+        auto al = gFeatureManager->mModuleManager->getModule<Arraylist>();
+        if (al) {
+            al->mEnabled = true;
+            RenderEvent ev2;
+            al->onRenderEvent(ev2);
+        }
     }
 
     ImGui::Render();

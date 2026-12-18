@@ -10,10 +10,10 @@ void ModuleManager::init() {
     registerModule(std::make_shared<ClickGui>());
     registerModule(std::make_shared<Arraylist>());
     for (auto& m : mModules) {
-        if (m->mWantedState && !m->mEnabled) m->setEnabled(true);
+        m->mWantedState = true;
+        m->mEnabled = true;
+        m->onEnable();
     }
-    auto cg = getModule<ClickGui>();
-    if (cg) cg->setEnabled(true);
 }
 void ModuleManager::shutdown() { mModules.clear(); }
 void ModuleManager::registerModule(const std::shared_ptr<Module>& module) { mModules.push_back(module); }

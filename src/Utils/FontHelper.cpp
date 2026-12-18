@@ -7,7 +7,8 @@ void FontHelper::load() {
     ImFont* f = ImGui::GetIO().Fonts->Fonts[0];
     const char* keys[] = {
         "product_sans", "product_sans_bold", "product_sans_large", "product_sans_bold_large",
-        "mojangles", "mojangles_bold", "mojangles_large", "mojangles_bold_large"
+        "mojangles", "mojangles_bold", "mojangles_large", "mojangles_bold_large",
+        "tenacity_icons", "tenacity_icons_large"
     };
     for (const char* k : keys) Fonts[k] = f;
 }
