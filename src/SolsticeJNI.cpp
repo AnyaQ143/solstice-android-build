@@ -30,6 +30,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Resize(JNIEnv*, jclass, jint w, jint h) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
     if (!g_inited) return;
+    ImGui::GetIO().DisplaySize = g_size;
     ImGui_ImplOpenGL3_NewFrame();
     ImGui::NewFrame();
 
