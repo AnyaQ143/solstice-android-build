@@ -11,25 +11,33 @@ static bool g_inited = false;
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
-    if (g_inited) return;
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    ImGui::StyleColorsDark();
+    if (!g_inited) {
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        ImGui::StyleColorsDark();
+        g_inited = true;
+    } else {
+        // GL 上下文重建，清理旧的 GL 设备对象
+        ImGui_ImplOpenGL3_Shutdown();
+    }
     ImGui_ImplOpenGL3_Init("#version 300 es");
-    g_inited = true;
     LOG("ImGui init ok");
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Resize(JNIEnv*, jclass, jint w, jint h) {
     g_size = ImVec2((float)w, (float)h);
+    if (g_inited) {
+        ImGui::GetIO().DisplaySize = g_size;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
-    if (!g_inited) return;
+    if (!g_inited || g_size.x <= 0 || g_size.y <= 0) return;
+
     ImGui::GetIO().DisplaySize = g_size;
     ImGui_ImplOpenGL3_NewFrame();
     ImGui::NewFrame();
@@ -42,6 +50,15 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
 
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_mlxingc_solstice_SolsticeUI_Shutdown(JNIEnv*, jclass) {
+    if (g_inited) {
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui::DestroyContext();
+        g_inited = false;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -63,7 +80,6 @@ Java_com_mlxingc_solstice_SolsticeUI_TouchUp(JNIEnv*, jclass, jfloat x, jfloat y
     io.AddMouseButtonEvent(0, false);
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_Shutdown(JNIEnv*, jclass) {}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_RightClick(JNIEnv*, jclass, jfloat, jfloat) {}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_Wheel(JNIEnv*, jclass, jfloat) {}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_KeyEvent(JNIEnv*, jclass, jint, jboolean) {}
