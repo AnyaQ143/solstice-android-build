@@ -17,6 +17,7 @@
 static ImVec2 g_size = {0, 0};
 static bool g_inited = false;
 static bool g_sentResize = false;
+static bool g_guiOpen = true;
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
@@ -68,7 +69,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
                 WindowResizeEvent wrev((int)g_size.x, (int)g_size.y);
                 cg->onWindowResizeEvent(wrev);
             }
-            cg->mEnabled = true;
+            cg->mEnabled = g_guiOpen;
             RenderEvent ev;
             cg->onRenderEvent(ev);
         }
@@ -103,12 +104,31 @@ extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_TouchMove
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_TouchUp(JNIEnv*, jclass, jfloat x, jfloat y) {
     ImGuiIO& io = ImGui::GetIO(); io.AddMousePosEvent(x, y); io.AddMouseButtonEvent(0, false);
 }
-extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_RightClick(JNIEnv*, jclass, jfloat, jfloat) {}
-extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_Wheel(JNIEnv*, jclass, jfloat) {}
+extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_RightClick(JNIEnv*, jclass, jfloat x, jfloat y) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(x, y);
+    io.AddMouseButtonEvent(1, true);
+    io.AddMouseButtonEvent(1, false);
+}
+extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_Wheel(JNIEnv*, jclass, jfloat delta) {
+    ImGui::GetIO().AddMouseWheelEvent(0.0f, delta * 0.1f);
+}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_KeyEvent(JNIEnv*, jclass, jint, jboolean) {}
-extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_ToggleGui(JNIEnv*, jclass) {}
-extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_SetGuiOpen(JNIEnv*, jclass, jboolean) {}
-extern "C" JNIEXPORT jboolean JNICALL Java_com_mlxingc_solstice_SolsticeUI_IsGuiOpen(JNIEnv*, jclass) { return JNI_TRUE; }
+extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_ToggleGui(JNIEnv*, jclass) {
+    g_guiOpen = !g_guiOpen;
+    if (gFeatureManager && gFeatureManager->mModuleManager) {
+        auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
+        if (cg) cg->mEnabled = g_guiOpen;
+    }
+}
+extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_SetGuiOpen(JNIEnv*, jclass, jboolean open) {
+    g_guiOpen = (open == JNI_TRUE);
+    if (gFeatureManager && gFeatureManager->mModuleManager) {
+        auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
+        if (cg) cg->mEnabled = g_guiOpen;
+    }
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_mlxingc_solstice_SolsticeUI_IsGuiOpen(JNIEnv*, jclass) { return g_guiOpen ? JNI_TRUE : JNI_FALSE; }
 extern "C" JNIEXPORT jfloat JNICALL Java_com_mlxingc_solstice_SolsticeUI_GetUiScale(JNIEnv*, jclass) { return 1.0f; }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_SetDisplay(JNIEnv*, jclass, jint) {}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_SetFontSize(JNIEnv*, jclass, jfloat) {}
