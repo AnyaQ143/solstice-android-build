@@ -290,6 +290,12 @@ struct ImVec4
             point.y + (w - point.y) * amount
         );
     }
+    inline ImVec4 scaleToCenter(float amount) const {
+        float cx = (x + z) * 0.5f;
+        float cy = (y + w) * 0.5f;
+        return scaleToPoint(ImVec2(cx, cy), amount);
+    }
+
 };
 IM_MSVC_RUNTIME_CHECKS_RESTORE
 

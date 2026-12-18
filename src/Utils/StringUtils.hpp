@@ -18,4 +18,7 @@ public:
     static bool contains(const std::string& str, const std::string& sub) {
         return str.find(sub) != std::string::npos;
     }
+    static bool equalsIgnoreCase(const std::string& a, const std::string& b) {
+        return toLower(a) == toLower(b);
+    }
 };
