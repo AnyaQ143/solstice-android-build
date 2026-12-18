@@ -1,11 +1,13 @@
 #pragma once
-//
-// Created by vastrakai on 7/1/2024.
-//
-
+#include <string>
+#include <vector>
+#include <cstdint>
 #include <chrono>
+#include <imgui.h>
 
-#define NOW std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count()
+#ifndef NOW
+#define NOW std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count()
+#endif
 
 class ColorUtils {
 public:

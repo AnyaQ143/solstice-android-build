@@ -165,7 +165,7 @@ namespace nes {
         using holder_t = event_holder<event_t>;
 
         template<auto handler, auto priority = event_priority_traits<event_priority>::default_value, 
-                 typename class_t = detail::extract_type<decltype(handler)>::class_t, 
+                 typename class_t = typename detail::extract_type<decltype(handler)>::class_t, 
                  typename wrapper_t = event_wrapper<event_t>>
         void listen(class_t* instance) {
             std::unique_lock lock(mMutex);
@@ -184,7 +184,7 @@ namespace nes {
             mListeners[priority].emplace_back(nullptr, std::move(wrapper), entt::type_hash<decltype(handler)>::value());
         }
 
-        template<typename handler_t, typename class_t = detail::extract_type<handler_t>::class_t>
+        template<typename handler_t, typename class_t = typename detail::extract_type<handler_t>::class_t>
         void deafen(class_t* instance, handler_t&& handler) {
             std::unique_lock lock(mMutex);
             for (auto& [priority, listeners] : mListeners) {
@@ -223,7 +223,7 @@ namespace nes {
         }
 
         template<typename event_t, auto handler, auto priority = nes::event_priority_traits<event_priority>::default_value, 
-                 typename class_t = nes::detail::extract_type<decltype(handler)>::class_t>
+                 typename class_t = typename nes::detail::extract_type<decltype(handler)>::class_t>
         void listen(class_t* instance) const {
             auto& disp = get<event_t>();
             disp.template listen<handler, priority>(instance);
@@ -235,7 +235,7 @@ namespace nes {
             disp.template listen<priority>(handler);
         }
 
-        template<typename event_t, auto handler, typename class_t = nes::detail::extract_type<decltype(handler)>::class_t>
+        template<typename event_t, auto handler, typename class_t = typename nes::detail::extract_type<decltype(handler)>::class_t>
         void deafen(class_t* instance) const {
             auto& disp = get<event_t>();
             disp.deafen(instance, static_cast<decltype(handler)>(handler));
