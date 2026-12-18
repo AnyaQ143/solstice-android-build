@@ -65,7 +65,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
         if (cg) {
             if (!g_sentResize) {
                 g_sentResize = true;
-                WindowResizeEvent wrev;
+                WindowResizeEvent wrev((int)g_size.x, (int)g_size.y);
                 cg->onWindowResizeEvent(wrev);
             }
             cg->mEnabled = true;

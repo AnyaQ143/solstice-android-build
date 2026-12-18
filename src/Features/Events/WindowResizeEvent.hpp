@@ -1,17 +1,11 @@
-//
-// Created by vastrakai on 7/2/2024.
-//
-
+#pragma once
 #include "Event.hpp"
 
-class WindowResizeEvent : public Event
-{
+class WindowResizeEvent : public Event {
 public:
+    int mWidth = 0;
+    int mHeight = 0;
+
     explicit WindowResizeEvent(int width, int height)
         : mWidth(width), mHeight(height) {}
-
-    [[nodiscard]] int getWidth() const { return mWidth; }
-    [[nodiscard]] int getHeight() const { return mHeight; }
-
-    int mWidth, mHeight;
 };
