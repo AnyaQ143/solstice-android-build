@@ -5,16 +5,62 @@
 #include "Visual/Arraylist.hpp"
 #include <algorithm>
 
+class PlaceholderAura : public ModuleBase<PlaceholderAura> {
+public:
+    PlaceholderAura() : ModuleBase("Aura", "Combat module placeholder", ModuleCategory::Combat, 0, false) {
+        mNames = {{Lowercase,"aura"},{LowercaseSpaced,"aura"},{Normal,"Aura"},{NormalSpaced,"Aura"}};
+    }
+};
+class PlaceholderReach : public ModuleBase<PlaceholderReach> {
+public:
+    PlaceholderReach() : ModuleBase("Reach", "Combat module placeholder", ModuleCategory::Combat, 0, false) {
+        mNames = {{Lowercase,"reach"},{LowercaseSpaced,"reach"},{Normal,"Reach"},{NormalSpaced,"Reach"}};
+    }
+};
+class PlaceholderFly : public ModuleBase<PlaceholderFly> {
+public:
+    PlaceholderFly() : ModuleBase("Fly", "Movement module placeholder", ModuleCategory::Movement, 0, false) {
+        mNames = {{Lowercase,"fly"},{LowercaseSpaced,"fly"},{Normal,"Fly"},{NormalSpaced,"Fly"}};
+    }
+};
+class PlaceholderSpeed : public ModuleBase<PlaceholderSpeed> {
+public:
+    PlaceholderSpeed() : ModuleBase("Speed", "Movement module placeholder", ModuleCategory::Movement, 0, false) {
+        mNames = {{Lowercase,"speed"},{LowercaseSpaced,"speed"},{Normal,"Speed"},{NormalSpaced,"Speed"}};
+    }
+};
+class PlaceholderStealer : public ModuleBase<PlaceholderStealer> {
+public:
+    PlaceholderStealer() : ModuleBase("ChestStealer", "Player module placeholder", ModuleCategory::Player, 0, false) {
+        mNames = {{Lowercase,"cheststealer"},{LowercaseSpaced,"chest stealer"},{Normal,"ChestStealer"},{NormalSpaced,"Chest Stealer"}};
+    }
+};
+class PlaceholderSpammer : public ModuleBase<PlaceholderSpammer> {
+public:
+    PlaceholderSpammer() : ModuleBase("Spammer", "Misc module placeholder", ModuleCategory::Misc, 0, false) {
+        mNames = {{Lowercase,"spammer"},{LowercaseSpaced,"spammer"},{Normal,"Spammer"},{NormalSpaced,"Spammer"}};
+    }
+};
+
 void ModuleManager::init() {
     registerModule(std::make_shared<Interface>());
     registerModule(std::make_shared<ClickGui>());
     registerModule(std::make_shared<Arraylist>());
+    registerModule(std::make_shared<PlaceholderAura>());
+    registerModule(std::make_shared<PlaceholderReach>());
+    registerModule(std::make_shared<PlaceholderFly>());
+    registerModule(std::make_shared<PlaceholderSpeed>());
+    registerModule(std::make_shared<PlaceholderStealer>());
+    registerModule(std::make_shared<PlaceholderSpammer>());
     for (auto& m : mModules) {
-        m->mWantedState = true;
-        m->mEnabled = true;
-        m->onEnable();
+        if (m->mName == "Interface" || m->mName == "ClickGui" || m->mName == "Arraylist") {
+            m->mWantedState = true;
+            m->mEnabled = true;
+            m->onEnable();
+        }
     }
 }
+
 void ModuleManager::shutdown() { mModules.clear(); }
 void ModuleManager::registerModule(const std::shared_ptr<Module>& module) { mModules.push_back(module); }
 std::vector<std::shared_ptr<Module>>& ModuleManager::getModules() { return mModules; }
