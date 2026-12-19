@@ -156,12 +156,6 @@ Java_com_mlxingc_solstice_SolsticeUI_TouchDown(JNIEnv*, jclass, jfloat x, jfloat
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_TouchMove(JNIEnv*, jclass, jfloat x, jfloat y) {
     std::lock_guard<std::mutex> lk(g_mutex);
-    if (!g_dragging) {
-        if (std::fabs(x - g_downX) + std::fabs(y - g_downY) > TOUCH_SLOP)
-            g_dragging = true;
-        else
-            return;
-    }
     g_events.push_back({TouchEvent::MOVE, x, y, 0});
 }
 

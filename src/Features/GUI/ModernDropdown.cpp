@@ -977,42 +977,55 @@ void ModernGui::render(float animation, float inScale, int& scrollDirection, cha
             catPositions[i].y = std::clamp(catPositions[i].y, 0.f, screen.y - catHeight);
 
 #pragma region DraggingLogic
+            static int activeCat = -1;
             static bool dragging = false;
             static ImVec2 dragOffset;
-            if (catPositions[i].isDragging)
+            static ImVec2 pressPos;
+            const float DRAG_THRESHOLD = 8.0f;
+
+            if (activeCat == i)
             {
                 if (ImGui::IsMouseDown(0))
                 {
+                    ImVec2 mousePos = ImRenderUtils::getMousePos();
                     if (!dragging)
                     {
-                        dragOffset = ImVec2(ImRenderUtils::getMousePos().x - catRect.x,
-                                                    ImRenderUtils::getMousePos().y - catRect.y);
-                        dragging = true;
+                        float dx = mousePos.x - pressPos.x;
+                        float dy = mousePos.y - pressPos.y;
+                        if (dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD)
+                        {
+                            dragging = true;
+                            dragOffset = ImVec2(pressPos.x - catRect.x, pressPos.y - catRect.y);
+                        }
                     }
-                    ImVec2 newPosition = ImVec2(ImRenderUtils::getMousePos().x - dragOffset.x,
-                                                                ImRenderUtils::getMousePos().y - dragOffset.y);
-                    newPosition.x = std::clamp(newPosition.x, 0.f,
-                                               screen.x - catWidth);
-                    newPosition.y = std::clamp(newPosition.y, 0.f,
-                                               screen.y - catHeight);
-                    // Round the position to an even number
-                    newPosition.x = std::round(newPosition.x / 2) * 2;
-                    newPosition.y = std::round(newPosition.y / 2) * 2;
-
-                    catPositions[i].x = newPosition.x;
-                    catPositions[i].y = newPosition.y;
+                    if (dragging)
+                    {
+                        ImVec2 newPosition = ImVec2(mousePos.x - dragOffset.x, mousePos.y - dragOffset.y);
+                        newPosition.x = std::clamp(newPosition.x, 0.f, screen.x - catWidth);
+                        newPosition.y = std::clamp(newPosition.y, 0.f, screen.y - catHeight);
+                        newPosition.x = std::round(newPosition.x / 2) * 2;
+                        newPosition.y = std::round(newPosition.y / 2) * 2;
+                        catPositions[i].x = newPosition.x;
+                        catPositions[i].y = newPosition.y;
+                    }
                 }
                 else
                 {
-                    catPositions[i].isDragging = false;
+                    if (!dragging)
+                    {
+                        catPositions[i].isExtended = !catPositions[i].isExtended;
+                    }
                     dragging = false;
+                    activeCat = -1;
+                    catPositions[i].isDragging = false;
                 }
             }
-            else if (ImRenderUtils::isMouseOver(catRect) && ImGui::IsMouseClicked(0) && isEnabled)
+            else if (activeCat == -1 && ImRenderUtils::isMouseOver(catRect) && ImGui::IsMouseClicked(0) && isEnabled)
             {
+                activeCat = i;
+                dragging = false;
+                pressPos = ImRenderUtils::getMousePos();
                 catPositions[i].isDragging = true;
-                dragOffset = ImVec2(ImRenderUtils::getMousePos().x - catRect.x,
-                                            ImRenderUtils::getMousePos().y - catRect.y);
             }
 #pragma endregion
         }
