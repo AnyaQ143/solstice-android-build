@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <Utils/MiscUtils/MathUtils.hpp>
 #include <Utils/MiscUtils/ImRenderUtils.hpp>
 #include <Utils/MiscUtils/ColorUtils.hpp>
 #include <Utils/FontHelper.hpp>

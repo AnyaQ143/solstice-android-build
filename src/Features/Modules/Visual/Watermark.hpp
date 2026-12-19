@@ -1,4 +1,8 @@
 #pragma once
+#include <Features/FeatureManager.hpp>
+#include <Features/Events/RenderEvent.hpp>
+#include <Features/Modules/Module.hpp>
+
 //
 // Created by vastrakai on 6/29/2024.
 //
