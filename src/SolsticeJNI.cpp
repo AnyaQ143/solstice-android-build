@@ -3,6 +3,7 @@
 #include <GLES3/gl3.h>
 #include <memory>
 #include <mutex>
+#include <deque>
 #include <cmath>
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
@@ -21,12 +22,15 @@ static ImVec2 g_size = {0, 0};
 static bool g_inited = false;
 static bool g_sentResize = false;
 
-static std::mutex g_touchMutex;
-static bool g_pendingDown = false;
-static bool g_pendingUp = false;
-static bool g_pendingMove = false;
-static float g_pendingWheel = 0.0f;
-static float g_touchX = 0.0f, g_touchY = 0.0f;
+struct TouchEvent {
+    enum Type { LEFT_DOWN, LEFT_UP, RIGHT_DOWN, RIGHT_UP, MOVE, WHEEL } type;
+    float x, y, delta;
+};
+static std::mutex g_mutex;
+static std::deque<TouchEvent> g_events;
+static bool g_dragging = false;
+static float g_downX = 0, g_downY = 0;
+static const float TOUCH_SLOP = 16.0f;
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
@@ -71,22 +75,37 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
     MathUtils::displaySize = glm::vec2(g_size.x, g_size.y);
 
     {
-        std::lock_guard<std::mutex> lk(g_touchMutex);
-        if (g_pendingDown) {
-            io.AddMousePosEvent(g_touchX, g_touchY);
-            io.AddMouseButtonEvent(0, true);
-            g_pendingDown = false;
-        } else if (g_pendingUp) {
-            io.AddMousePosEvent(g_touchX, g_touchY);
-            io.AddMouseButtonEvent(0, false);
-            g_pendingUp = false;
-        } else if (g_pendingMove) {
-            io.AddMousePosEvent(g_touchX, g_touchY);
-            g_pendingMove = false;
+        std::lock_guard<std::mutex> lk(g_mutex);
+        float wheelAccum = 0.0f;
+        while (!g_events.empty()) {
+            TouchEvent ev = g_events.front();
+            if (ev.type == TouchEvent::WHEEL) {
+                wheelAccum += ev.delta;
+                g_events.pop_front();
+                continue;
+            }
+            g_events.pop_front();
+            if (ev.type == TouchEvent::MOVE) {
+                io.AddMousePosEvent(ev.x, ev.y);
+                continue;
+            }
+            if (ev.type == TouchEvent::LEFT_DOWN) {
+                io.AddMousePosEvent(ev.x, ev.y);
+                io.AddMouseButtonEvent(0, true);
+            } else if (ev.type == TouchEvent::LEFT_UP) {
+                io.AddMousePosEvent(ev.x, ev.y);
+                io.AddMouseButtonEvent(0, false);
+            } else if (ev.type == TouchEvent::RIGHT_DOWN) {
+                io.AddMousePosEvent(ev.x, ev.y);
+                io.AddMouseButtonEvent(1, true);
+            } else if (ev.type == TouchEvent::RIGHT_UP) {
+                io.AddMousePosEvent(ev.x, ev.y);
+                io.AddMouseButtonEvent(1, false);
+            }
+            break;
         }
-        if (std::fabs(g_pendingWheel) > 0.001f) {
-            io.AddMouseWheelEvent(0.0f, g_pendingWheel);
-            g_pendingWheel = 0.0f;
+        if (std::fabs(wheelAccum) > 0.001f) {
+            io.AddMouseWheelEvent(0.0f, wheelAccum);
         }
     }
 
@@ -129,38 +148,41 @@ Java_com_mlxingc_solstice_SolsticeUI_Shutdown(JNIEnv*, jclass) {
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_TouchDown(JNIEnv*, jclass, jfloat x, jfloat y) {
-    std::lock_guard<std::mutex> lk(g_touchMutex);
-    g_touchX = x; g_touchY = y;
-    g_pendingDown = true;
-    g_pendingMove = false;
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_downX = x; g_downY = y; g_dragging = false;
+    g_events.push_back({TouchEvent::LEFT_DOWN, x, y, 0});
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_TouchMove(JNIEnv*, jclass, jfloat x, jfloat y) {
-    std::lock_guard<std::mutex> lk(g_touchMutex);
-    g_touchX = x; g_touchY = y;
-    g_pendingMove = true;
+    std::lock_guard<std::mutex> lk(g_mutex);
+    if (!g_dragging) {
+        if (std::fabs(x - g_downX) + std::fabs(y - g_downY) > TOUCH_SLOP)
+            g_dragging = true;
+        else
+            return;
+    }
+    g_events.push_back({TouchEvent::MOVE, x, y, 0});
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_TouchUp(JNIEnv*, jclass, jfloat x, jfloat y) {
-    std::lock_guard<std::mutex> lk(g_touchMutex);
-    g_touchX = x; g_touchY = y;
-    g_pendingUp = true;
-    g_pendingMove = false;
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_dragging = false;
+    g_events.push_back({TouchEvent::LEFT_UP, x, y, 0});
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_RightClick(JNIEnv*, jclass, jfloat x, jfloat y) {
-    std::lock_guard<std::mutex> lk(g_touchMutex);
-    g_touchX = x; g_touchY = y;
-    g_pendingMove = true;
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_events.push_back({TouchEvent::RIGHT_DOWN, x, y, 0});
+    g_events.push_back({TouchEvent::RIGHT_UP, x, y, 0});
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_mlxingc_solstice_SolsticeUI_Wheel(JNIEnv*, jclass, jfloat delta) {
-    std::lock_guard<std::mutex> lk(g_touchMutex);
-    g_pendingWheel += delta * 0.5f;
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_events.push_back({TouchEvent::WHEEL, 0, 0, delta * 0.5f});
 }
 
 extern "C" JNIEXPORT void JNICALL
