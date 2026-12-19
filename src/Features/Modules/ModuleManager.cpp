@@ -37,7 +37,14 @@ std::unordered_map<std::string, std::shared_ptr<Module>> ModuleManager::getModul
     for (auto& m : mModules) map[m->mName] = m;
     return map;
 }
-void ModuleManager::onClientTick() {}
+void ModuleManager::onClientTick() {
+    for (auto& m : mModules) {
+        if (m && m->mWantedState != m->mEnabled) {
+            m->mEnabled = m->mWantedState;
+            if (m->mEnabled) m->onEnable(); else m->onDisable();
+        }
+    }
+}
 nlohmann::json ModuleManager::serialize() const { return nlohmann::json::object(); }
 nlohmann::json ModuleManager::serializeModule(Module* module) { return module ? module->serialize() : nlohmann::json::object(); }
 void ModuleManager::deserialize(const nlohmann::json&, bool) {}

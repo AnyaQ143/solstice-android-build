@@ -1,3 +1,4 @@
+#include <cmath>
 #include <jni.h>
 #include <android/log.h>
 #include <GLES3/gl3.h>
@@ -15,6 +16,9 @@
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Solstice", __VA_ARGS__)
 static ImVec2 g_size = {0, 0};
+static float g_downX = 0, g_downY = 0;
+static bool g_downSent = false, g_moved = false;
+static const float TOUCH_SLOP = 16.0f;
 static bool g_inited = false;
 static bool g_sentResize = false;
 static bool g_guiOpen = true;
@@ -30,6 +34,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Init(JNIEnv*, jclass) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
+    io.MouseDragThreshold = 16.0f;
     ImGui::StyleColorsDark();
     ImGui_ImplOpenGL3_Init("#version 300 es");
     FontHelper::load();
@@ -62,6 +67,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
     ImGui::NewFrame();
 
     if (gFeatureManager && gFeatureManager->mModuleManager) {
+        gFeatureManager->mModuleManager->onClientTick();
         auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
         if (cg) {
             if (!g_sentResize) {
@@ -96,13 +102,24 @@ Java_com_mlxingc_solstice_SolsticeUI_Shutdown(JNIEnv*, jclass) {
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_TouchDown(JNIEnv*, jclass, jfloat x, jfloat y) {
-    ImGuiIO& io = ImGui::GetIO(); io.AddMousePosEvent(x, y); io.AddMouseButtonEvent(0, true);
+    g_downX = x; g_downY = y; g_downSent = true; g_moved = false;
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(x, y);
+    io.AddMouseButtonEvent(0, true);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_TouchMove(JNIEnv*, jclass, jfloat x, jfloat y) {
+    if (g_downSent && !g_moved) {
+        if (std::fabs(x - g_downX) + std::fabs(y - g_downY) > TOUCH_SLOP) g_moved = true;
+        else return;
+    }
     ImGui::GetIO().AddMousePosEvent(x, y);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_TouchUp(JNIEnv*, jclass, jfloat x, jfloat y) {
-    ImGuiIO& io = ImGui::GetIO(); io.AddMousePosEvent(x, y); io.AddMouseButtonEvent(0, false);
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(x, y);
+    io.AddMouseButtonEvent(0, false);
+    g_downSent = false;
+    g_moved = false;
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_RightClick(JNIEnv*, jclass, jfloat x, jfloat y) {
     ImGuiIO& io = ImGui::GetIO();
@@ -111,12 +128,13 @@ extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_RightClic
     io.AddMouseButtonEvent(1, false);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_Wheel(JNIEnv*, jclass, jfloat delta) {
-    ImGui::GetIO().AddMouseWheelEvent(0.0f, delta * 0.1f);
+    ImGui::GetIO().AddMouseWheelEvent(0.0f, delta * 0.5f);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_KeyEvent(JNIEnv*, jclass, jint, jboolean) {}
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_ToggleGui(JNIEnv*, jclass) {
     g_guiOpen = !g_guiOpen;
     if (gFeatureManager && gFeatureManager->mModuleManager) {
+        gFeatureManager->mModuleManager->onClientTick();
         auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
         if (cg) cg->mEnabled = g_guiOpen;
     }
@@ -124,6 +142,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_ToggleGui
 extern "C" JNIEXPORT void JNICALL Java_com_mlxingc_solstice_SolsticeUI_SetGuiOpen(JNIEnv*, jclass, jboolean open) {
     g_guiOpen = (open == JNI_TRUE);
     if (gFeatureManager && gFeatureManager->mModuleManager) {
+        gFeatureManager->mModuleManager->onClientTick();
         auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
         if (cg) cg->mEnabled = g_guiOpen;
     }
