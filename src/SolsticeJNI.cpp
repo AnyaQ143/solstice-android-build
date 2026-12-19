@@ -6,6 +6,7 @@
 #include <deque>
 #include <chrono>
 #include <cmath>
+#include <algorithm>
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 #include <Features/FeatureManager.hpp>
@@ -17,6 +18,7 @@
 #include <Features/Events/WindowResizeEvent.hpp>
 #include <Utils/FontHelper.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
+#include <Utils/MiscUtils/ColorUtils.hpp>
 #include <Utils/Keyboard.hpp>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "SolsticeUI", __VA_ARGS__)
@@ -36,9 +38,6 @@ struct InputEvent {
     float delta = 0;
     int key = 0;
     bool down = false;
-    std::string text;
-    int notifyType = 0;
-    float duration = 0;
 };
 
 static std::mutex gInputMutex;
@@ -52,6 +51,90 @@ static void queueInput(const InputEvent& e) {
 static double nowSeconds() {
     using namespace std::chrono;
     return duration<double>(steady_clock::now().time_since_epoch()).count();
+}
+
+struct FloatingButtonState {
+    float x = 0, y = 0;
+    bool dragging = false;
+    bool moved = false;
+    double downTime = 0;
+    float downX = 0, downY = 0;
+};
+
+static FloatingButtonState gFloatBtn;
+static ImVec4 gFloatBtnRect = ImVec4(0, 0, 0, 0);
+
+static void drawFloatingButton(ClickGui* cg) {
+    if (!cg) return;
+    ImGuiIO& io = ImGui::GetIO();
+    ImVec2 screen = io.DisplaySize;
+    if (screen.x <= 0 || screen.y <= 0) return;
+
+    if (gFloatBtn.x <= 0 || gFloatBtn.y <= 0) {
+        gFloatBtn.x = 56.0f;
+        gFloatBtn.y = screen.y - 86.0f;
+    }
+
+    gFloatBtn.x = std::clamp(gFloatBtn.x, 39.0f, screen.x - 39.0f);
+    gFloatBtn.y = std::clamp(gFloatBtn.y, 39.0f, screen.y - 39.0f);
+
+    const float radius = 31.0f;
+    ImVec2 center(gFloatBtn.x, gFloatBtn.y);
+    ImVec2 mouse = io.MousePos;
+    bool over = (mouse.x >= center.x - radius && mouse.x <= center.x + radius &&
+                 mouse.y >= center.y - radius && mouse.y <= center.y + radius);
+
+    if (over && ImGui::IsMouseClicked(0)) {
+        gFloatBtn.dragging = true;
+        gFloatBtn.moved = false;
+        gFloatBtn.downTime = ImGui::GetTime();
+        gFloatBtn.downX = mouse.x;
+        gFloatBtn.downY = mouse.y;
+    }
+
+    if (gFloatBtn.dragging) {
+        if (ImGui::IsMouseDown(0)) {
+            if (!gFloatBtn.moved) {
+                double elapsed = ImGui::GetTime() - gFloatBtn.downTime;
+                float dist = std::fabs(mouse.x - gFloatBtn.downX) + std::fabs(mouse.y - gFloatBtn.downY);
+                if (elapsed > 0.3 || dist > 22.0f) gFloatBtn.moved = true;
+            }
+            if (gFloatBtn.moved) {
+                gFloatBtn.x = std::clamp(mouse.x, 39.0f, screen.x - 39.0f);
+                gFloatBtn.y = std::clamp(mouse.y, 39.0f, screen.y - 39.0f);
+                center = ImVec2(gFloatBtn.x, gFloatBtn.y);
+                over = (mouse.x >= center.x - radius && mouse.x <= center.x + radius &&
+                        mouse.y >= center.y - radius && mouse.y <= center.y + radius);
+            }
+        } else {
+            if (!gFloatBtn.moved && over) {
+                cg->toggle();
+            }
+            gFloatBtn.dragging = false;
+            gFloatBtn.moved = false;
+        }
+    }
+
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+
+    dl->AddCircleFilled(center, radius + 4.0f, IM_COL32(0, 0, 0, 90), 32);
+    dl->AddCircleFilled(center, radius, IM_COL32(255, 255, 255, 255), 32);
+
+    if (cg->mEnabled) {
+        ImColor themed = ColorUtils::getThemedColor(center.y, 0);
+        dl->AddCircle(center, radius + 5.0f, themed, 32, 2.0f);
+    }
+
+    const float half = 13.0f;
+    dl->AddLine(ImVec2(center.x - half, center.y), ImVec2(center.x + half, center.y),
+                IM_COL32(32, 30, 30, 255), 3.2f);
+    if (!cg->mEnabled) {
+        dl->AddLine(ImVec2(center.x, center.y - half), ImVec2(center.x, center.y + half),
+                    IM_COL32(32, 30, 30, 255), 3.2f);
+    }
+
+    gFloatBtnRect = ImVec4(center.x - radius, center.y - radius,
+                           center.x + radius, center.y + radius);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -87,17 +170,9 @@ Java_com_mlxingc_solstice_SolsticeUI_Resize(JNIEnv*, jclass, jint w, jint h) {
     gFramebufferHeight = h;
 
     float userScale = 1.0f;
-    if (gFeatureManager && gFeatureManager->mModuleManager) {
-        auto iface = gFeatureManager->mModuleManager->getModule<Interface>();
-        if (iface) {
-            userScale = 1.0f; // Interface 暂无 mUiScale，后续可加设置
-        }
-    }
-
     float widthScale = (float)gFramebufferWidth / 1454.0f;
-    if (widthScale > 4.0f) widthScale = 4.0f;
-    if (widthScale < 0.4f) widthScale = 0.4f;
-    if (userScale < 0.2f) userScale = 0.2f;
+    widthScale = std::clamp(widthScale, 0.4f, 4.0f);
+    userScale = std::max(userScale, 0.2f);
     gEffectiveScale = userScale * widthScale;
 
     if (gContextCreated) {
@@ -106,18 +181,6 @@ Java_com_mlxingc_solstice_SolsticeUI_Resize(JNIEnv*, jclass, jint w, jint h) {
         io.DisplaySize = ImVec2((float)gFramebufferWidth / gEffectiveScale,
                                 (float)gFramebufferHeight / gEffectiveScale);
     }
-
-    if (gFeatureManager && gFeatureManager->mModuleManager && gSentResize) {
-        auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
-        if (cg) {
-            WindowResizeEvent ev((int)(gFramebufferWidth / gEffectiveScale),
-                                 (int)(gFramebufferHeight / gEffectiveScale));
-            cg->onWindowResizeEvent(ev);
-        }
-    }
-
-    LOG("Resize %dx%d scale=%.2f logical=%.0fx%.0f", w, h, gEffectiveScale,
-        (float)w / gEffectiveScale, (float)h / gEffectiveScale);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -146,18 +209,10 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
 
     for (const auto& e : events) {
         switch (e.type) {
-            case 0:
-                io.AddMousePosEvent(e.x, e.y);
-                break;
-            case 1:
-                io.AddMouseButtonEvent(e.key, e.down);
-                break;
-            case 2:
-                io.AddMouseWheelEvent(0.0f, e.delta);
-                break;
-            case 3:
-                Keyboard::mPressedKeys[e.key] = e.down;
-                break;
+            case 0: io.AddMousePosEvent(e.x, e.y); break;
+            case 1: io.AddMouseButtonEvent(e.key, e.down); break;
+            case 2: io.AddMouseWheelEvent(0.0f, e.delta); break;
+            case 3: Keyboard::mPressedKeys[e.key] = e.down; break;
             case 4:
                 if (gFeatureManager && gFeatureManager->mModuleManager) {
                     auto cg = gFeatureManager->mModuleManager->getModule<ClickGui>();
@@ -168,8 +223,7 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
                 io.AddMousePosEvent(e.x, e.y);
                 gRightClickFrames = 2;
                 break;
-            default:
-                break;
+            default: break;
         }
     }
 
@@ -194,6 +248,8 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
             }
             RenderEvent rev;
             cg->onRenderEvent(rev);
+
+            drawFloatingButton(cg);
         }
 
         auto al = gFeatureManager->mModuleManager->getModule<Arraylist>();
