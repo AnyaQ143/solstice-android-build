@@ -13,6 +13,8 @@
 #include <Features/Modules/ModuleManager.hpp>
 #include <Features/Modules/Visual/ClickGui.hpp>
 #include <Features/Modules/Visual/Arraylist.hpp>
+#include <Features/Modules/Visual/Notifications.hpp>
+#include <Features/Modules/Visual/Watermark.hpp>
 #include <Features/Modules/Visual/Interface.hpp>
 #include <Features/Events/RenderEvent.hpp>
 #include <Features/Events/WindowResizeEvent.hpp>
@@ -256,6 +258,16 @@ Java_com_mlxingc_solstice_SolsticeUI_Render(JNIEnv*, jclass) {
         if (al) {
             RenderEvent rev2;
             al->onRenderEvent(rev2);
+        }
+        auto wm = gFeatureManager->mModuleManager->getModule<Watermark>();
+        if (wm) {
+            RenderEvent rev3;
+            wm->onRenderEvent(rev3);
+        }
+        auto nt = gFeatureManager->mModuleManager->getModule<Notifications>();
+        if (nt) {
+            RenderEvent rev4;
+            nt->onRenderEvent(rev4);
         }
     }
 

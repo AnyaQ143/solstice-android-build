@@ -1,10 +1,11 @@
+#include <Utils/MiscUtils/ColorUtils.hpp>
+#include <Utils/FontHelper.hpp>
 //
 // Created by vastrakai on 6/29/2024.
 //
 
 #include "Watermark.hpp"
 
-#include <Hook/Hooks/RenderHooks/D3DHook.hpp>
 #include <Features/Modules/Visual/Interface.hpp>
 #include <Features/FeatureManager.hpp>
 
@@ -31,32 +32,7 @@ void Watermark::onRenderEvent(RenderEvent& event)
     renderPosition.y = MathUtils::lerp(-200.f, renderPosition.y, anim);
 
 
-    if (mStyle.mValue == Style::SevenDays)
-    {
-        static std::string filePath = "seven_days.png";
-        static ID3D11ShaderResourceView* texture;
-        static bool loaded = false;
-        static int width, height;
-        if (!loaded)
-        {
-            D3DHook::loadTextureFromEmbeddedResource(filePath.c_str(), &texture, &width, &height);
-            loaded = true;
-            width /= 10;
-            height /= 10;
-        }
-
-        mElement->mSize = { width, height };
-
-        // Get the exact center-point of the image
-        ImVec2 centeredImgPos = ImVec2(renderPosition.x + width / 2, renderPosition.y + height / 2);
-
-        // Add a red shadow circle
-        if (mGlow.mValue)
-            ImGui::GetBackgroundDrawList()->AddShadowCircle(centeredImgPos, (width / 2) * 1.05f, ImColor(1.f, 0.f, 0.f, anim), 100, ImVec2(0.f, 0.f), 0, 100);
-
-        ImGui::GetBackgroundDrawList()->AddImage(texture, renderPosition, ImVec2(renderPosition.x + width, renderPosition.y + height));
-        return;
-    }
+    
 
     static auto daInterface = gFeatureManager->mModuleManager->getModule<Interface>();
     if (!daInterface) return;

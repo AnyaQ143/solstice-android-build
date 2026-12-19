@@ -20,6 +20,7 @@
 #define VK_TAB 0x09
 #define VK_ESCAPE 0x1B
 #define VK_SHIFT 0x10
+#define VK_HOME 0x24
 #endif
 
 template<size_t N, typename... Args>

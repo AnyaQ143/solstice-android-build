@@ -17,6 +17,8 @@ add_library(solstice SHARED
     src/Features/Modules/Visual/ClickGui.cpp
     src/Features/Modules/Visual/Arraylist.cpp
     src/Features/Modules/Visual/Interface.cpp
+    src/Features/Modules/Visual/Watermark.cpp
+    src/Features/Modules/Visual/Notifications.cpp
     src/Features/FeatureManager.cpp
     src/Utils/FontHelper.cpp
     src/Utils/EmbeddedFonts.cpp

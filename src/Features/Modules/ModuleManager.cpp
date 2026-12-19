@@ -3,6 +3,8 @@
 #include "Visual/Interface.hpp"
 #include "Visual/ClickGui.hpp"
 #include "Visual/Arraylist.hpp"
+#include "Visual/Notifications.hpp"
+#include "Visual/Watermark.hpp"
 #include <algorithm>
 
 class PlaceholderAura : public ModuleBase<PlaceholderAura> {
@@ -46,6 +48,8 @@ void ModuleManager::init() {
     registerModule(std::make_shared<Interface>());
     registerModule(std::make_shared<ClickGui>());
     registerModule(std::make_shared<Arraylist>());
+    registerModule(std::make_shared<Notifications>());
+    registerModule(std::make_shared<Watermark>());
     registerModule(std::make_shared<PlaceholderAura>());
     registerModule(std::make_shared<PlaceholderReach>());
     registerModule(std::make_shared<PlaceholderFly>());
@@ -53,7 +57,7 @@ void ModuleManager::init() {
     registerModule(std::make_shared<PlaceholderStealer>());
     registerModule(std::make_shared<PlaceholderSpammer>());
     for (auto& m : mModules) {
-        if (m->mName == "Interface" || m->mName == "ClickGui" || m->mName == "Arraylist") {
+        if (m->mName == "Interface" || m->mName == "ClickGui" || m->mName == "Arraylist" || m->mName == "Notifications" || m->mName == "Watermark") {
             m->mWantedState = true;
             m->mEnabled = true;
             m->onEnable();
