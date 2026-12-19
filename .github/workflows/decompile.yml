@@ -1,0 +1,51 @@
+name: Decompile selected functions
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/decompile.yml'
+      - '.github/ghidra_scripts/**'
+      - 'so/**'
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Ghidra
+        run: |
+          set -e
+          URL=$(curl -s https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest | grep browser_download_url | grep 'PUBLIC' | head -1 | cut -d '"' -f 4)
+          echo "URL=$URL"
+          curl -L -o ghidra.zip "$URL"
+          unzip -q ghidra.zip
+          GHIDRA_DIR=$(ls -d ghidra_*_PUBLIC | head -1)
+          echo "GHIDRA_DIR=$GHIDRA_DIR" >> $GITHUB_ENV
+          ls -d "$GHIDRA_DIR"
+
+      - name: Run Ghidra headless
+        run: |
+          set -e
+          mkdir -p /tmp/ghidra_proj
+          "$GHIDRA_DIR/support/analyzeHeadless" /tmp/ghidra_proj SolsticeProj \
+            -import "$GITHUB_WORKSPACE/so/libsolstice.so" \
+            -scriptPath "$GITHUB_WORKSPACE/.github/ghidra_scripts" \
+            -postScript ExportSelectedDecomp.java \
+            -deleteProject \
+            -analysisTimeoutPerFile 900
+          cp /tmp/decomp_selected.txt "$GITHUB_WORKSPACE/decomp_selected.txt"
+
+      - name: Upload decompiled text
+        uses: actions/upload-artifact@v4
+        with:
+          name: decomp-selected
+          path: decomp_selected.txt
