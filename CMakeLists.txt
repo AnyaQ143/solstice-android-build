@@ -19,6 +19,7 @@ add_library(solstice SHARED
     src/Features/Modules/Visual/Interface.cpp
     src/Features/FeatureManager.cpp
     src/Utils/FontHelper.cpp
+    src/Utils/EmbeddedFonts.cpp
     src/Utils/Keyboard.cpp
     src/Utils/StringUtils.cpp
     src/Utils/MiscUtils/ImRenderUtils.cpp
